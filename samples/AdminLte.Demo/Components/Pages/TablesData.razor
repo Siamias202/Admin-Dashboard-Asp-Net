@@ -1,0 +1,387 @@
+@inject IJSRuntime JS
+@using Microsoft.AspNetCore.Components.Forms
+@using System.Text
+@using System.Text.Json
+@page "/tables/data"
+
+<PageTitle>Data Tables</PageTitle>
+
+<AppContent Title="Data Tables" Breadcrumbs="_breadcrumbs">
+
+    <Card Title="Files" FooterClass="text-secondary small" BodyClass="p-0">
+
+        <FooterContent>
+            Manage GL and CMS files.
+        </FooterContent>
+
+        <Tools>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
+
+                <div class="btn-toolbar gap-2">
+
+                    <label class="btn btn-sm btn-primary mb-0">
+                        <i class="bi bi-cloud-upload me-1"></i>
+                        Upload Files
+                        <InputFile OnChange="UploadFiles"
+                                   multiple
+                                   style="display:none" />
+                    </label>
+
+                    <button class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-folder-plus me-1"></i>
+                        New Folder
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary"
+                            @onclick="ExportCsv">
+                        <i class="bi bi-filetype-csv me-1"></i>
+                        Export CSV
+                    </button>
+
+                    <button class="btn btn-sm btn-outline-secondary"
+                            @onclick="ExportJson">
+                        <i class="bi bi-filetype-json me-1"></i>
+                        Export JSON
+                    </button>
+
+                    <button class="btn btn-sm btn-outline-secondary"
+                            @onclick="Print">
+                        <i class="bi bi-printer me-1"></i>
+                        Print
+                    </button>
+
+                </div>
+
+                <div class="input-group input-group-sm" style="width:260px">
+                    <span class="input-group-text">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input class="form-control"
+                           placeholder="Search..." />
+                </div>
+
+            </div>
+        </Tools>
+
+        <ChildContent>
+
+            <div class="px-3 pt-3">
+
+                <ul class="nav nav-tabs">
+
+                    <li class="nav-item">
+                        <button class="nav-link @(activeTab == "GL" ? "active" : "")"
+                                @onclick='() => activeTab = "GL"'>
+                            GL Files
+                        </button>
+                    </li>
+
+                    <li class="nav-item">
+                        <button class="nav-link @(activeTab == "CMS" ? "active" : "")"
+                                @onclick='() => activeTab = "CMS"'>
+                            <i class="bi bi-folder2-open me-1"></i>
+                            CMS Files
+                        </button>
+                    </li>
+
+                </ul>
+
+            </div>
+
+            @if (activeTab == "GL")
+            {
+                <div id="glTableToPrint">
+
+                <div class="table-responsive" style="overflow-x:auto;">
+
+                    <table class="table table-hover table-sm mb-0 text-nowrap">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Account No</th>
+                                <th>Posting Date</th>
+                                <th>Value Date</th>
+                                <th>Batch ID</th>
+                                <th>Posting Branch</th>
+                                <th>Unique Reference No</th>
+                                <th>Debit/Credit</th>
+                                <th class="text-end">Amount</th>
+                                <th>Transaction Code</th>
+                                <th>Transaction Name</th>
+                                <th>Currency</th>
+                                <th>Time Stamp</th>
+                                <th>Unique ID</th>
+                                <th>Narrative 1</th>
+                                <th>Narrative 2</th>
+                                <th>RRN</th>
+                                <th>Auth Code</th>
+                                <th>Narrative 3</th>
+                                <th>Narrative 4</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var item in _glTransactions)
+                            {
+                                <tr>
+
+                                    <td>@item.AccountNo</td>
+
+                                    <td>
+                                        @item.PostingDate.ToString("yyyy-MM-dd")
+                                    </td>
+
+                                    <td>
+                                        @item.ValueDate.ToString("yyyy-MM-dd")
+                                    </td>
+
+                                    <td>@item.BatchId</td>
+
+                                    <td>@item.PostingBranch</td>
+
+                                    <td>@item.UniqueReferenceNo</td>
+
+                                    <td>
+                                        <span class="badge text-bg-@(item.DebitCredit == "DEBIT" ? "danger" : "success")">
+                                            @item.DebitCredit
+                                        </span>
+                                    </td>
+
+                                    <td class="text-end">
+                                        @item.Amount.ToString("N2")
+                                    </td>
+
+                                    <td>@item.TransactionCode</td>
+
+                                    <td>@item.TransactionName</td>
+
+                                    <td>@item.Currency</td>
+
+                                    <td>@item.TimeStamp</td>
+
+                                    <td>@item.UniqueId</td>
+
+                                    <td>@item.Narrative1</td>
+
+                                    <td>@item.Narrative2</td>
+
+                                    <td>@item.RRN</td>
+
+                                    <td>@item.AuthCode</td>
+
+                                    <td>@item.Narrative3</td>
+
+                                    <td>@item.Narrative4</td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+                </div>
+            }
+            else
+            {
+                <table class="table table-hover mb-0">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>File Name</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Uploaded</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var file in _cmsFiles)
+                        {
+                            <tr>
+                                <td>@file.Id</td>
+                                <td>@file.Name</td>
+                                <td>@file.Type</td>
+                                <td>
+                                    <span class="badge text-bg-@StatusTheme(file.Status)">
+                                        @file.Status
+                                    </span>
+                                </td>
+                                <td>@file.Uploaded</td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+            }
+
+        </ChildContent>
+
+    </Card>
+
+</AppContent>
+
+@code {
+
+    private string activeTab = "GL";
+
+    private readonly IReadOnlyList<Breadcrumb.Crumb> _breadcrumbs =
+    [
+        new("Home", "/"),
+        new("Tables"),
+        new("Data")
+    ];
+
+    private static string StatusTheme(string status) => status switch
+    {
+        "Completed" => "success",
+        "Pending" => "warning",
+        "Failed" => "danger",
+        _ => "secondary"
+    };
+
+    private readonly List<GLTransaction> _glTransactions =
+            [
+                new(
+                    "1000012345",
+                    new DateTime(2026,1,10),
+                    new DateTime(2026,1,10),
+                    "B001",
+                    "Dhaka Main",
+                    "REF00001",
+                    "DEBIT",
+                    25000,
+                    "TR001",
+                    "Cash Withdrawal",
+                    "BDT",
+                    "10:30:15",
+                    "UID001",
+                    "ATM Withdrawal",
+                    "",
+                    "RRN001",
+                    "AUTH001",
+                    "",
+                    ""
+                ),
+
+                new(
+                    "1000098765",
+                    new DateTime(2026,1,11),
+                    new DateTime(2026,1,11),
+                    "B002",
+                    "Chittagong",
+                    "REF00002",
+                    "C",
+                    75000,
+                    "TR002",
+                    "Salary Credit",
+                    "BDT",
+                    "11:20:10",
+                    "UID002",
+                    "Salary",
+                    "",
+                    "RRN002",
+                    "AUTH002",
+                    "",
+                    ""
+                )
+            ];
+
+    private readonly List<FileItem> _cmsFiles =
+    [
+        new(1,"CMS_Users.csv","CSV","Completed","2026-01-12"),
+        new(2,"CMS_Roles.xlsx","Excel","Pending","2026-02-15"),
+        new(3,"CMS_Audit.csv","CSV","Completed","2026-03-22"),
+        new(4,"CMS_Report.xlsx","Excel","Completed","2026-04-09")
+    ];
+
+    private sealed record GLTransaction
+            (
+                string AccountNo,
+                DateTime PostingDate,
+                DateTime ValueDate,
+                string BatchId,
+                string PostingBranch,
+                string UniqueReferenceNo,
+                string DebitCredit,
+                decimal Amount,
+                string TransactionCode,
+                string TransactionName,
+                string Currency,
+                string TimeStamp,
+                string UniqueId,
+                string Narrative1,
+                string Narrative2,
+                string RRN,
+                string AuthCode,
+                string Narrative3,
+                string Narrative4
+            );
+
+    public record FileItem(
+                            int Id,
+                            string Name,
+                            string Type,
+                            string Status,
+                            string Uploaded
+                           );
+
+
+    private async Task UploadFiles(InputFileChangeEventArgs e)
+    {
+        foreach (var file in e.GetMultipleFiles())
+        {
+            Console.WriteLine(file.Name);
+        }
+    }
+
+    private async Task ExportCsv()
+    {
+        var sb = new StringBuilder();
+
+        sb.AppendLine("AccountNo,PostingDate,Amount");
+
+        foreach (var item in _glTransactions)
+        {
+            sb.AppendLine(
+                $"{item.AccountNo}," +
+                $"{item.PostingDate:yyyy-MM-dd}," +
+                $"{item.Amount}");
+        }
+
+        await JS.InvokeVoidAsync(
+            "adminlteDemo.downloadFile",
+            "gl_transactions.csv",
+            "text/csv",
+            sb.ToString());
+    }
+
+    private async Task ExportJson()
+    {
+        var json = JsonSerializer.Serialize(
+         _glTransactions,
+         new JsonSerializerOptions
+         {
+             WriteIndented = true
+         });
+
+        await JS.InvokeVoidAsync(
+            "adminlteDemo.downloadFile",
+            "gl_transactions.json",
+            "application/json",
+            json);
+    }
+
+    private async Task Print()
+    {
+        await JS.InvokeVoidAsync(
+       "adminlteDemo.printElement",
+       "glTableToPrint");
+    }
+    
+
+}
